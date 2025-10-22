@@ -1,0 +1,6 @@
+Flask==2.3.3
+pyswisseph==2.10.3
+astral==2.2
+pytz==2023.3
+ephem==4.1.4
+gunicorn==21.2.0

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ജ്യോതിഷ കണക്കുകൂട്ടൽ</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans Malayalam', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh; padding: 10px; color: #000;
+            font-size: 16px;
+        }
+        .top-container { max-width: 750px; margin: 0 auto 20px; padding: 0; }
+        .top-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .top-controls .input-group { flex: 1; min-width: 150px; }
+        .new-btn {
+            background: #2196F3;
+            color: #fff; border: none; border-radius: 8px; padding: 12px 20px;
+            font-weight: 700; cursor: pointer; transition: all 0.3s ease; font-size: 16px;
+        }
+        .new-btn:hover {
+            background: #1976D2;
+            transform: translateY(-1px);
+        }
+        .dropdown {
+            width: 100%; padding: 12px 15px; border: 1px solid #ccc; border-radius: 8px;
+            background: #fff; color: #000; font-weight: 500; font-size: 14px; cursor: pointer;
+        }
+        .dropdown:focus { outline: none; border-color: #2196F3; }
+        .results-container {
+            max-width: 750px; margin: 20px auto; padding: 20px;
+            font-size: 18px;
+        }
+        .results-container h3 { display: none; }
+        .task-section {
+            margin-top: 20px;
+        }
+        .task-item {
+            padding: 15px 0;
+            font-size: 18px;
+            font-weight: bold;
+            color: #000;
+        }
+        .task-item:not(:last-child) {
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .form-container {
+            display: none; max-width: 750px; margin: 20px auto;
+            background: #fff; border-radius: 10px; padding: 20px;
+            border: 1px solid #ddd;
+        }
+        .form-section {
+            background: #f9f9f9; padding: 15px;
+            margin-bottom: 15px; border-radius: 8px;
+            border: 1px solid #eee;
+        }
+        .date-picker, .time-picker, .place-picker {
+            display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+        }
+        .input-group { flex: 1; min-width: 130px; }
+        label { display: block; margin-bottom: 6px; color: #333; font-weight: 600; font-size: 14px; }
+        .search-input {
+            width: 100%; padding: 12px 15px; border: 1px solid #ccc; border-radius: 8px;
+            font-size: 14px; background: #fff; color: #000; font-weight: 500;
+        }
+        .search-input:focus {
+            outline: none; border-color: #2196F3;
+        }
+        .search-results {
+            position: absolute; width: 100%; max-height: 150px; overflow-y: auto;
+            background: #fff; border: 1px solid #ccc; border-radius: 8px;
+            z-index: 1000; display: none; margin-top: 5px;
+        }
+        .result-item {
+            padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #f5f5f5;
+            font-size: 14px; color: #000; font-weight: 500;
+        }
+        .result-item:hover {
+            background: #e3f2fd;
+        }
+        .result-item:last-child { border-bottom: none; }
+        .place-details {
+            margin-top: 12px; padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+        .detail-item {
+            margin-bottom: 6px; display: flex; justify-content: space-between;
+            padding: 5px 0; font-size: 14px;
+        }
+        .detail-item label { font-weight: 600; margin-bottom: 0; font-size: 14px; color: #333; }
+        .detail-item span { font-weight: 600; color: #666; }
+        .submit-btn {
+            width: 100%; padding: 14px; background: #4CAF50;
+            color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 700;
+            cursor: pointer; transition: all 0.3s ease; margin-top: 8px;
+        }
+        .submit-btn:hover {
+            background: #45a049;
+        }
+       
+        @media (max-width: 768px) {
+            body { padding: 8px; font-size: 18px; }
+            .top-controls { flex-direction: column; gap: 10px; }
+            .top-controls .input-group { min-width: 100%; }
+            .date-picker, .time-picker, .place-picker { flex-direction: column; gap: 10px; }
+            .input-group { min-width: 100%; }
+            .form-section { padding: 15px; margin-bottom: 15px; }
+            .new-btn { width: 100%; text-align: center; }
+            .form-container { padding: 15px; margin: 0 auto; }
+            .results-container { padding: 15px; font-size: 20px; }
+            .task-item { font-size: 20px; }
+        }
+       
+        @media (max-width: 480px) {
+            body { padding: 5px; font-size: 18px; }
+            .form-container { padding: 12px; border-radius: 8px; }
+            .form-section { padding: 12px; }
+            .dropdown, .search-input { padding: 10px 12px; font-size: 16px; }
+            .results-container { font-size: 20px; }
+            .task-item { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-container">
+        <div class="top-controls">
+            <button class="new-btn" id="newBtn">new</button>
+            <div class="input-group">
+                <select id="ganitham" class="dropdown">
+                    <option value="">ഗണിതം</option>
+                    <option value="graha_degree">ഗ്രഹ ഡിഗ്രി</option>
+                    <option value="dasa_phala">ദശാ ഫലങ്ങൾ</option>
+                    <option value="shishtadasa">ശിഷ്ടദശ</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <select id="grahanila" class="dropdown">
+                    <option value="">ഗ്രഹനില</option>
+                    <option value="graha_chakra">ഗ്രഹചക്രം</option>
+                    <option value="shad_varga">ഷഡ് വർഗ്ഗം</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="results-container" id="resultsContainer">
+        <div id="autoResults">
+            <p><strong>തീയതി:</strong> <span id="currentDate"></span></p>
+            <p><strong>സമയം:</strong> <span id="currentTime"></span></p>
+            <p><strong>സ്ഥലം:</strong> <span id="currentLocation">കണ്ണൂർ</span></p>
+            <div id="taskResults"></div>
+        </div>
+    </div>
+
+    <form id="mainForm" class="form-container">
+        <div class="form-section">
+            <div class="date-picker">
+                <div class="input-group">
+                    <label>ദിവസം</label>
+                    <select id="day" name="day" class="dropdown">
+                        <option value="">ദിവസം തിരഞ്ഞെടുക്കുക</option>
+                        {% for day in range(1,32) %}
+                        <option value="{{ day }}">{{ day }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Month</label>
+                    <select id="month" name="month" class="dropdown">
+                        <option value="">മാസം തിരഞ്ഞെടുക്കുക</option>
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>വർഷം</label>
+                    <select id="year" name="year" class="dropdown">
+                        <option value="">വർഷം തിരഞ്ഞെടുക്കുക</option>
+                        {% for year in range(1940,2151) %}
+                        <option value="{{ year }}" {% if year==current_year %}selected{% endif %}>{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <div class="time-picker">
+                <div class="input-group">
+                    <label>Time</label>
+                    <select id="hour" name="hour" class="dropdown">
+                        <option value="">മണിക്കൂർ</option>
+                        {% for hour in range(1,13) %}
+                        <option value="{{ hour }}">{{ hour }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Minute</label>
+                    <select id="minute" name="minute" class="dropdown">
+                        <option value="">മിനിറ്റ്</option>
+                        {% for minute in range(0,60) %}
+                        <option value="{{ minute }}">{{ "%02d" % minute }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>AM/PM</label>
+                    <select id="ampm" name="ampm" class="dropdown">
+                        <option value="AM">AM</option>
+                        <option value="PM">PM</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <div class="place-picker">
+                <div class="input-group" style="position: relative;">
+                    <label>Select Place</label>
+                    <input type="text" id="placeSearch" class="search-input" placeholder="സ്ഥലത്തിന്റെ പേര് ടൈപ്പ് ചെയ്യുക...">
+                    <div id="placeResults" class="search-results"></div>
+                </div>
+                <div id="placeDetails" class="place-details">
+                    <div class="detail-item">
+                        <label>അക്ഷാംശം</label>
+                        <span id="latValue">11.8745</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>രേഖാംശം</label>
+                        <span id="lngValue">75.3704</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>സമയ മേഖല</label>
+                        <span id="timezoneValue">Asia/Kolkata</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="submit-btn">കണക്കുകൂട്ടുക</button>
+    </form>
+
+    <script>
+        let currentPlace = {name:"കണ്ണൂർ", lat:11.8745, lng:75.3704, timezone:"Asia/Kolkata"};
+
+        function getSavedPlace(){
+            const savedPlace = localStorage.getItem('lastSelectedPlace');
+            if(savedPlace){
+                try{
+                    return JSON.parse(savedPlace);
+                }catch(e){
+                    console.error('Error parsing saved place:', e);
+                }
+            }
+            return currentPlace;
+        }
+
+        function savePlace(place){
+            localStorage.setItem('lastSelectedPlace', JSON.stringify(place));
+        }
+
+        function initializeApp(){
+            const savedPlace = getSavedPlace();
+            currentPlace = savedPlace;
+            console.log("Initializing app with place:", currentPlace);
+           
+            document.getElementById('placeSearch').value = currentPlace.name;
+            document.getElementById('latValue').textContent = currentPlace.lat;
+            document.getElementById('lngValue').textContent = currentPlace.lng;
+            document.getElementById('timezoneValue').textContent = currentPlace.timezone;
+            document.getElementById('currentLocation').textContent = currentPlace.name;
+           
+            loadAutoTaskResults();
+        }
+
+        document.addEventListener('DOMContentLoaded', function(){
+            initializeApp();
+           
+            // Focus on place search when clicked
+            document.getElementById('placeSearch').addEventListener('click', function() {
+                this.focus();
+                this.select();
+            });
+        });
+
+        function loadAutoTaskResults(){
+            console.log("Loading auto results for:", currentPlace);
+           
+            fetch('/auto_calculate', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({place: currentPlace})
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log("Auto calculation response:", data);
+                displayTaskResults(data);
+            })
+            .catch(error => {
+                console.error('Error loading auto results:', error);
+                displayTaskResults({success:false, error:"Failed to load results"});
+            });
+        }
+
+        function displayTaskResults(data){
+            const taskResults = document.getElementById('taskResults');
+           
+            if(data.success){
+                let html = '';
+               
+                // Display only the three main calculations in the specified order
+                if(data.calculations['കലിദിനം']){
+                    html += `<div class="task-item">കലിദിനം - ${data.calculations['കലിദിനം']}</div>`;
+                }
+                if(data.calculations['കൊല്ലവർഷം']){
+                    html += `<div class="task-item">കൊല്ലവർഷം - ${data.calculations['കൊല്ലവർഷം']}</div>`;
+                }
+                if(data.calculations['ശകവർഷം']){
+                    html += `<div class="task-item">ശകവർഷം - ${data.calculations['ശകവർഷം']}</div>`;
+                }
+               
+                taskResults.innerHTML = html;
+               
+                if(data.location_used){
+                    document.getElementById('currentLocation').textContent = data.location_used.name;
+                    currentPlace = data.location_used;
+                    savePlace(currentPlace);
+                }
+               
+                if(data.local_time){
+                    document.getElementById('currentDate').textContent = `${data.local_time.day}/${data.local_time.month}/${data.local_time.year}`;
+                    document.getElementById('currentTime').textContent = `${data.local_time.local_time_12h}`;
+                }
+            }else{
+                taskResults.innerHTML = `<div class="task-item">പിശക്: ${data.error || 'Unknown error'}</div>`;
+            }
+        }
+
+        const newBtn = document.getElementById('newBtn');
+        const mainForm = document.getElementById('mainForm');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        newBtn.addEventListener('click', function(){
+            if(mainForm.style.display === 'block'){
+                mainForm.style.display = 'none';
+                resultsContainer.style.display = 'block';
+            }else{
+                mainForm.style.display = 'block';
+                resultsContainer.style.display = 'none';
+                document.getElementById('placeSearch').value = currentPlace.name;
+                document.getElementById('latValue').textContent = currentPlace.lat;
+                document.getElementById('lngValue').textContent = currentPlace.lng;
+                document.getElementById('timezoneValue').textContent = currentPlace.timezone;
+               
+                // Focus on place search when opening form
+                setTimeout(() => {
+                    document.getElementById('placeSearch').focus();
+                    document.getElementById('placeSearch').select();
+                }, 100);
+            }
+        });
+
+        const placeSearch = document.getElementById('placeSearch');
+        const placeResults = document.getElementById('placeResults');
+        const latValue = document.getElementById('latValue');
+        const lngValue = document.getElementById('lngValue');
+        const timezoneValue = document.getElementById('timezoneValue');
+
+        placeSearch.addEventListener('input', function(){
+            const query = this.value;
+            if(query.length < 1){
+                placeResults.style.display = 'none';
+                return;
+            }
+           
+            fetch('/search_places?q=' + encodeURIComponent(query))
+                .then(response => response.json())
+                .then(places => {
+                    placeResults.innerHTML = '';
+                    if(places.length > 0){
+                        places.forEach(place => {
+                            const div = document.createElement('div');
+                            div.className = 'result-item';
+                            div.textContent = place.name;
+                            div.onclick = () => selectPlace(place);
+                            placeResults.appendChild(div);
+                        });
+                        placeResults.style.display = 'block';
+                    }else{
+                        placeResults.style.display = 'none';
+                    }
+                });
+        });
+
+        function selectPlace(place){
+            currentPlace = place;
+            placeSearch.value = place.name;
+            latValue.textContent = place.lat;
+            lngValue.textContent = place.lng;
+            timezoneValue.textContent = place.timezone;
+            placeResults.style.display = 'none';
+            console.log("Place selected:", place);
+            savePlace(place);
+           
+            document.getElementById('currentLocation').textContent = place.name;
+            loadAutoTaskResults();
+        }
+
+        document.addEventListener('click', function(e){
+            if(!placeSearch.contains(e.target)){
+                placeResults.style.display = 'none';
+            }
+        });
+
+        document.getElementById('mainForm').addEventListener('submit', function(e){
+            e.preventDefault();
+            const formData = {
+                day: document.getElementById('day').value,
+                month: document.getElementById('month').value,
+                year: document.getElementById('year').value,
+                hour: document.getElementById('hour').value,
+                minute: document.getElementById('minute').value,
+                ampm: document.getElementById('ampm').value,
+                place: currentPlace
+            };
+           
+            console.log("Form submitted:", formData);
+           
+            if(!formData.day || !formData.month || !formData.year || !formData.hour || !formData.minute){
+                alert('ദയവായി എല്ലാ ഫീൽഡുകളും പൂരിപ്പിക്കുക');
+                return;
+            }
+           
+            fetch('/calculate', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log("Calculation response:", data);
+                if(data.success){
+                    mainForm.style.display = 'none';
+                    resultsContainer.style.display = 'block';
+                   
+                    if(data.location_used){
+                        currentPlace = data.location_used;
+                        document.getElementById('currentLocation').textContent = currentPlace.name;
+                        savePlace(currentPlace);
+                    }
+                   
+                    document.getElementById('currentDate').textContent = `${formData.day}/${formData.month}/${formData.year}`;
+                    document.getElementById('currentTime').textContent = `${formData.hour}:${formData.minute.toString().padStart(2,'0')} ${formData.ampm}`;
+                    displayTaskResults(data);
+                }else{
+                    alert('കണക്കുകൂട്ടലിൽ പിശക്: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('ഫോം സമർപ്പിക്കുന്നതിൽ പിശക്');
+            });
+        });
+    </script>
+</body>
+</html>
